@@ -302,6 +302,16 @@ def mount_all(prefix: str):
     except Exception as e:
         print(f"  ❌ Error cargando entrenamiento router: {e}")
 
+    try:
+        # Cargar conciliacion_historial router
+        print(f"  🔄 Cargando conciliacion_historial router en {prefix}...")
+        from routers import conciliacion_historial
+        app.include_router(conciliacion_historial.router, prefix=prefix)
+        print(f"  ✅ Conciliacion_historial router cargado en {prefix}")
+        routers_loaded += 1
+    except Exception as e:
+        print(f"  ❌ Error cargando conciliacion_historial router en {prefix}: {e}")
+
 # Montar routers en ambos prefijos
 print(f"📦 Montando routers en {API_PREFIX}...")
 mount_all(API_PREFIX)

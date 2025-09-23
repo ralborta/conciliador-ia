@@ -47,6 +47,12 @@ export default function Home() {
     items: [],
   });
 
+  // Estados para acumulación
+  const [conciliacionesAcumuladas, setConciliacionesAcumuladas] = useState<any[]>([]);
+  const [totalesAcumulados, setTotalesAcumulados] = useState<any>(null);
+  const [mostrarHistorial, setMostrarHistorial] = useState(false);
+  const [modoAcumulacion, setModoAcumulacion] = useState(false);
+
   // Datos de ejemplo para mostrar la interfaz - FORCE VERCEL DEPLOY 4
   useEffect(() => {
     // Simular datos de ejemplo - URGENT DEPLOY - FINAL VERSION
@@ -117,6 +123,67 @@ export default function Home() {
     } catch (error) {
       console.error('Error uploading comprobantes:', error);
       throw error;
+    }
+  };
+
+  // Funciones para manejar acumulación
+  const cargarHistorialEmpresa = async () => {
+    try {
+      const response = await apiService.getHistorialConciliaciones(selectedEmpresa);
+      if (response.success) {
+        setConciliacionesAcumuladas(response.conciliaciones);
+        toast.success(`Historial cargado: ${response.total_conciliaciones} conciliaciones`);
+      }
+    } catch (error) {
+      console.error('Error cargando historial:', error);
+      toast.error('Error cargando historial de conciliaciones');
+    }
+  };
+
+  const cargarTotalesAcumulados = async () => {
+    try {
+      const response = await apiService.getTotalesAcumulados(selectedEmpresa);
+      if (response.success) {
+        setTotalesAcumulados(response.totales);
+      }
+    } catch (error) {
+      console.error('Error cargando totales:', error);
+      toast.error('Error cargando totales acumulados');
+    }
+  };
+
+  const iniciarModoAcumulacion = () => {
+    setModoAcumulacion(true);
+    setConciliacionesAcumuladas([]);
+    setTotalesAcumulados(null);
+    cargarHistorialEmpresa();
+    cargarTotalesAcumulados();
+    toast.success('Modo acumulación activado');
+  };
+
+  const finalizarAcumulacion = () => {
+    setModoAcumulacion(false);
+    setMostrarHistorial(true);
+    cargarTotalesAcumulados();
+    toast.success('Acumulación finalizada - Ver resumen completo');
+  };
+
+  const agregarConciliacionActual = () => {
+    if (conciliacionResult.totalMovimientos > 0) {
+      const nuevaConciliacion = {
+        id: `conciliacion_${Date.now()}`,
+        fecha: new Date().toISOString(),
+        banco: 'Banco detectado', // Esto se puede mejorar
+        estadisticas: {
+          total_movimientos: conciliacionResult.totalMovimientos,
+          movimientos_conciliados: conciliacionResult.movimientosConciliados,
+          movimientos_pendientes: conciliacionResult.movimientosPendientes,
+          movimientos_parciales: conciliacionResult.movimientosParciales
+        }
+      };
+      
+      setConciliacionesAcumuladas(prev => [nuevaConciliacion, ...prev]);
+      toast.success('Conciliación agregada al historial');
     }
   };
 
@@ -494,14 +561,56 @@ export default function Home() {
               </div>
 
               {/* Process Button */}
-              <div className="text-center">
-                <button
-                  onClick={handleProcessConciliacion}
-                  disabled={!extractoFile || !comprobantesFile || isProcessing}
-                  className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 disabled:from-gray-400 disabled:to-gray-500 text-white font-medium py-4 px-8 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl disabled:shadow-none"
-                >
-                  {isProcessing ? 'Procesando...' : 'Procesar Conciliación'}
-                </button>
+              <div className="text-center space-y-4">
+                {/* Botones principales */}
+                <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                  <button
+                    onClick={handleProcessConciliacion}
+                    disabled={!extractoFile || !comprobantesFile || isProcessing}
+                    className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 disabled:from-gray-400 disabled:to-gray-500 text-white font-medium py-4 px-8 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl disabled:shadow-none"
+                  >
+                    {isProcessing ? 'Procesando...' : 'Procesar Conciliación'}
+                  </button>
+                  
+                  {!modoAcumulacion && (
+                    <button
+                      onClick={iniciarModoAcumulacion}
+                      className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-medium py-4 px-8 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl"
+                    >
+                      Iniciar Acumulación
+                    </button>
+                  )}
+                </div>
+
+                {/* Botones de acumulación */}
+                {modoAcumulacion && (
+                  <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                    <button
+                      onClick={agregarConciliacionActual}
+                      disabled={conciliacionResult.totalMovimientos === 0}
+                      className="bg-gradient-to-r from-orange-600 to-red-600 hover:from-orange-700 hover:to-red-700 disabled:from-gray-400 disabled:to-gray-500 text-white font-medium py-3 px-6 rounded-lg transition-all duration-200 shadow-lg hover:shadow-xl disabled:shadow-none"
+                    >
+                      Agregar al Historial
+                    </button>
+                    
+                    <button
+                      onClick={finalizarAcumulacion}
+                      className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-medium py-3 px-6 rounded-lg transition-all duration-200 shadow-lg hover:shadow-xl"
+                    >
+                      Finalizar Acumulación
+                    </button>
+                  </div>
+                )}
+
+                {/* Información de acumulación */}
+                {modoAcumulacion && (
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <p className="text-blue-800 text-sm">
+                      <strong>Modo Acumulación Activo:</strong> Las conciliaciones se guardarán automáticamente. 
+                      Usa "Agregar al Historial" para incluir la conciliación actual.
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -520,6 +629,104 @@ export default function Home() {
                   comprobantesData={dataAnalysis.comprobantes}
                   analysisResult={dataAnalysis.coincidencias}
                 />
+              </div>
+            )}
+
+            {/* Sección de Acumulación */}
+            {(modoAcumulacion || mostrarHistorial) && (
+              <div className="card mb-8">
+                <div className="flex items-center justify-between mb-6">
+                  <h3 className="text-xl font-semibold text-gray-900">
+                    {modoAcumulacion ? 'Acumulación en Progreso' : 'Resumen Acumulado'}
+                  </h3>
+                  {mostrarHistorial && (
+                    <button
+                      onClick={() => setMostrarHistorial(false)}
+                      className="text-gray-500 hover:text-gray-700"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Totales Acumulados */}
+                {totalesAcumulados && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                      <div className="text-2xl font-bold text-blue-600">
+                        {totalesAcumulados.total_conciliaciones || 0}
+                      </div>
+                      <div className="text-sm text-blue-800">Conciliaciones</div>
+                    </div>
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                      <div className="text-2xl font-bold text-green-600">
+                        {totalesAcumulados.total_movimientos || 0}
+                      </div>
+                      <div className="text-sm text-green-800">Total Movimientos</div>
+                    </div>
+                    <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                      <div className="text-2xl font-bold text-purple-600">
+                        {totalesAcumulados.total_conciliados || 0}
+                      </div>
+                      <div className="text-sm text-purple-800">Conciliados</div>
+                    </div>
+                    <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+                      <div className="text-2xl font-bold text-orange-600">
+                        {totalesAcumulados.tasa_conciliacion_promedio || 0}%
+                      </div>
+                      <div className="text-sm text-orange-800">Tasa Éxito</div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Historial de Conciliaciones */}
+                {conciliacionesAcumuladas.length > 0 && (
+                  <div className="space-y-4">
+                    <h4 className="text-lg font-medium text-gray-900">Historial de Conciliaciones</h4>
+                    <div className="space-y-3">
+                      {conciliacionesAcumuladas.map((conciliacion, index) => (
+                        <div key={conciliacion.id || index} className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <div className="font-medium text-gray-900">
+                                Conciliación {index + 1} - {conciliacion.banco || 'Banco no especificado'}
+                              </div>
+                              <div className="text-sm text-gray-600">
+                                {new Date(conciliacion.fecha).toLocaleString()}
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <div className="text-sm text-gray-600">
+                                {conciliacion.estadisticas?.movimientos_conciliados || 0} / {conciliacion.estadisticas?.total_movimientos || 0} conciliados
+                              </div>
+                              <div className="text-xs text-gray-500">
+                                {conciliacion.estadisticas?.movimientos_pendientes || 0} sin coincidencias
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Botones de acción */}
+                {mostrarHistorial && (
+                  <div className="flex flex-col sm:flex-row gap-4 justify-center mt-6">
+                    <button
+                      onClick={() => cargarTotalesAcumulados()}
+                      className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors"
+                    >
+                      Actualizar Totales
+                    </button>
+                    <button
+                      onClick={() => cargarHistorialEmpresa()}
+                      className="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg transition-colors"
+                    >
+                      Recargar Historial
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 

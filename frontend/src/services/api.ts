@@ -393,6 +393,63 @@ export const apiService = {
       throw error;
     }
   },
+
+  // ===== MÉTODOS PARA ACUMULACIÓN DE CONCILIACIONES =====
+  
+  // Obtener historial de conciliaciones de una empresa
+  getHistorialConciliaciones: async (empresaId: string): Promise<any> => {
+    try {
+      const response = await api.get(`/conciliacion/historial/${empresaId}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error obteniendo historial:', error);
+      throw error;
+    }
+  },
+
+  // Obtener totales acumulados de una empresa
+  getTotalesAcumulados: async (empresaId: string): Promise<any> => {
+    try {
+      const response = await api.get(`/conciliacion/totales/${empresaId}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error obteniendo totales:', error);
+      throw error;
+    }
+  },
+
+  // Obtener resumen final completo
+  getResumenFinal: async (empresaId: string): Promise<any> => {
+    try {
+      const response = await api.get(`/conciliacion/resumen/${empresaId}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error obteniendo resumen final:', error);
+      throw error;
+    }
+  },
+
+  // Obtener conciliación individual
+  getConciliacionIndividual: async (empresaId: string, conciliacionId: string): Promise<any> => {
+    try {
+      const response = await api.get(`/conciliacion/individual/${empresaId}/${conciliacionId}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error obteniendo conciliación individual:', error);
+      throw error;
+    }
+  },
+
+  // Eliminar conciliación
+  eliminarConciliacion: async (empresaId: string, conciliacionId: string): Promise<any> => {
+    try {
+      const response = await api.delete(`/conciliacion/eliminar/${empresaId}/${conciliacionId}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error eliminando conciliación:', error);
+      throw error;
+    }
+  },
 };
 
 export default apiService; 

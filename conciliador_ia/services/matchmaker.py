@@ -498,7 +498,7 @@ class MatchmakerService:
             # Calcular estadísticas
             total_movimientos = len(items_schemas)
             movimientos_conciliados = sum(1 for item in items_schemas if item.estado == 'conciliado')
-            movimientos_pendientes = sum(1 for item in items_schemas if item.estado == 'pendiente')
+            movimientos_pendientes = sum(1 for item in items_schemas if item.estado == 'sin_coincidencias')
             movimientos_parciales = sum(1 for item in items_schemas if item.estado == 'parcial')
             
             # Generar análisis detallado de datos
@@ -617,7 +617,7 @@ class MatchmakerService:
             
             # Si no hay coincidencias pero no se encontraron razones específicas
             if coincidencias_encontradas == 0 and not posibles_razones:
-                posibles_razones.append("No se encontraron coincidencias exactas entre movimientos y comprobantes")
+                posibles_razones.append("Sin coincidencias encontradas entre movimientos y comprobantes")
                 recomendaciones.append("Revisar la calidad de los datos y los criterios de coincidencia")
                 recomendaciones.append("Verificar que los conceptos/descripciones sean similares")
             

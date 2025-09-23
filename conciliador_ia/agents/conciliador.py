@@ -133,13 +133,13 @@ INSTRUCCIONES:
    - tipo_movimiento: "débito" o "crédito"
    - numero_comprobante: número del comprobante si se encuentra
    - cliente_comprobante: cliente del comprobante si se encuentra
-   - estado: "conciliado" (coincidencia exacta), "parcial" (coincidencia parcial), "pendiente" (sin coincidencia)
+   - estado: "conciliado" (coincidencia exacta), "parcial" (coincidencia parcial), "sin_coincidencias" (sin coincidencia)
    - explicacion: explicación breve de la conciliación o por qué no se pudo conciliar
    - confianza: valor entre 0.0 y 1.0 indicando la confianza en la conciliación
 
 4. Devuelve SOLO un array JSON válido con todos los movimientos procesados.
 
-5. Si no puedes procesar algún movimiento, inclúyelo con estado "pendiente" y explicación "No se pudo procesar".
+5. Si no puedes procesar algún movimiento, inclúyelo con estado "sin_coincidencias" y explicación "No se pudo procesar".
 
 IMPORTANTE: Responde ÚNICAMENTE con el JSON válido, sin texto adicional.
 """

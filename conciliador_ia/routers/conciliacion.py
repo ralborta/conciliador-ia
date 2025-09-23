@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 from services.matchmaker import MatchmakerService
+from services.conciliacion_manager import ConciliacionManager
 from models.schemas import ConciliacionRequest, ConciliacionResponse, ErrorResponse
 
 logger = logging.getLogger(__name__)
@@ -15,10 +16,15 @@ def get_matchmaker_service():
     """Dependency para obtener MatchmakerService"""
     return MatchmakerService()
 
+def get_conciliacion_manager():
+    """Dependency para obtener ConciliacionManager"""
+    return ConciliacionManager()
+
 @router.post("/procesar", response_model=ConciliacionResponse)
 async def procesar_conciliacion(
     request: ConciliacionRequest,
-    matchmaker: MatchmakerService = Depends(get_matchmaker_service)
+    matchmaker: MatchmakerService = Depends(get_matchmaker_service),
+    conciliacion_manager: ConciliacionManager = Depends(get_conciliacion_manager)
 ):
     """
     Procesa la conciliación entre un extracto bancario y comprobantes de venta
@@ -58,6 +64,39 @@ async def procesar_conciliacion(
             comprobantes_path=request.comprobantes_path,
             empresa_id=request.empresa_id
         )
+        
+        # Guardar conciliación automáticamente si tiene empresa_id
+        if request.empresa_id:
+            try:
+                # Detectar banco del extracto si es posible
+                banco_detectado = None
+                if hasattr(response, 'analisis_datos') and response.analisis_datos:
+                    banco_detectado = response.analisis_datos.get('extracto', {}).get('bancoDetectado')
+                
+                # Convertir response a dict para guardar
+                conciliacion_data = {
+                    "success": response.success,
+                    "message": response.message,
+                    "total_movimientos": response.total_movimientos,
+                    "movimientos_conciliados": response.movimientos_conciliados,
+                    "movimientos_pendientes": response.movimientos_pendientes,
+                    "movimientos_parciales": response.movimientos_parciales,
+                    "items": [item.dict() for item in response.items] if response.items else [],
+                    "tiempo_procesamiento": response.tiempo_procesamiento,
+                    "analisis_datos": response.analisis_datos
+                }
+                
+                conciliacion_id = conciliacion_manager.guardar_conciliacion(
+                    empresa_id=request.empresa_id,
+                    conciliacion_data=conciliacion_data,
+                    banco=banco_detectado
+                )
+                
+                logger.info(f"Conciliación guardada con ID: {conciliacion_id}")
+                
+            except Exception as e:
+                logger.warning(f"Error guardando conciliación: {e}")
+                # No fallar la conciliación si hay error guardando
         
         logger.info(f"Conciliación completada exitosamente")
         return response

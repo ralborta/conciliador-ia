@@ -417,7 +417,7 @@ def conciliar_compras(extracto_data: List[Dict], libro_data: List[Dict]) -> Dict
             estado = "parcial"
             parciales += 1
         else:
-            estado = "pendiente"
+            estado = "sin_coincidencias"
             pendientes += 1
         
         item = {
@@ -516,7 +516,7 @@ def generar_explicacion(score: float, mejor_coincidencia: Dict) -> str:
     elif score >= 0.5:
         return "Coincidencia parcial - verificar detalles"
     else:
-        return "No se encontró comprobante correspondiente"
+        return "Sin coincidencias encontradas"
 
 def generar_analisis_compras(extracto_data: List[Dict], libro_data: List[Dict], conciliacion_result: Dict) -> Dict[str, Any]:
     """
